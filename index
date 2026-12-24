@@ -1,0 +1,2330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Пять Ночей в Пятёрочке</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #030905;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-mono-crt {
+      font-family: "Courier New", Courier, monospace;
+      letter-spacing: 0.06em;
+    }
+
+    .scanlines {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.28) 50%
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+
+    .vignette {
+      background: radial-gradient(circle, rgba(0,0,0,0) 46%, rgba(0,12,6,0.88) 100%);
+      pointer-events: none;
+    }
+
+    @keyframes blinkRec {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.15; }
+    }
+    .rec-dot { animation: blinkRec 1s infinite; }
+
+    @keyframes flicker {
+      0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+      20%, 24%, 55% { opacity: 0.5; }
+    }
+    .lamp-flicker { animation: flicker 4.2s infinite; }
+
+    @keyframes breath {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    .hud-breath { animation: breath 3.5s ease-in-out infinite; }
+
+    @keyframes shake {
+      0% { transform: translate(3px, 2px) rotate(0deg) scale(1.05); }
+      15% { transform: translate(-7px, -4px) rotate(-1.8deg) scale(1.08); }
+      30% { transform: translate(6px, 5px) rotate(1.8deg) scale(1.06); }
+      45% { transform: translate(-5px, 6px) rotate(-1.2deg) scale(1.09); }
+      60% { transform: translate(7px, -4px) rotate(1.5deg) scale(1.07); }
+      75% { transform: translate(-6px, 2px) rotate(-1.5deg) scale(1.08); }
+      100% { transform: translate(0px, 0px) rotate(0deg) scale(1.05); }
+    }
+    .jumpscare-shake { animation: shake 0.11s infinite; }
+
+    @keyframes lockShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .lock-shake { animation: lockShake 0.22s 2; }
+
+    @keyframes redFlash {
+      0%, 100% { background-color: rgba(139, 21, 24, 0.28); }
+      50% { background-color: rgba(220, 38, 38, 0.78); }
+    }
+    .red-flash { animation: redFlash 0.13s infinite; }
+
+    .game-frame {
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      max-height: 780px;
+      aspect-ratio: 16 / 9.75;
+      position: relative;
+      overflow: hidden;
+      background-color: #05110a;
+      border: 3px solid #004d25;
+      box-shadow: 0 0 48px rgba(0, 77, 37, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.9);
+      border-radius: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .game-frame {
+        aspect-ratio: auto;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0;
+        border-width: 0;
+      }
+    }
+
+    .abs-full { position: absolute; inset: 0; }
+    .hidden { display: none !important; pointer-events: none !important; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .pointer-auto { pointer-events: auto; }
+
+    .panel-btn {
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+    .panel-btn:active { transform: scale(0.95); }
+    .panel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ================= 1. МЕНЮ ================= */
+    #startScreen {
+      z-index: 40;
+      padding: 18px 22px 26px;
+      background: linear-gradient(180deg, #04140b 0%, #072414 54%, #1a0506 100%);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 14px;
+    }
+    .menu-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #8b1518;
+      padding-bottom: 10px;
+      position: relative;
+      z-index: 2;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .logo-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #8b1518;
+      border: 2.5px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 24px;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(139, 21, 24, 0.7);
+      flex-shrink: 0;
+    }
+    .menu-title {
+      font-size: clamp(26px, 4.8vw, 56px);
+      font-weight: 900;
+      line-height: 1.05;
+      margin: 0;
+      color: #fff;
+      text-shadow: 0 4px 22px rgba(139, 21, 24, 0.9);
+    }
+    .menu-title span { color: #e11d48; }
+    .menu-sub {
+      margin: 8px 0 0;
+      color: rgba(167, 243, 208, 0.92);
+      font-size: clamp(12px, 1.4vw, 16px);
+      letter-spacing: 0.06em;
+    }
+    .night-row {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .night-btn {
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 2px solid #065f46;
+      background: #0a2013;
+      color: #6ee7b7;
+    }
+    .night-btn.active {
+      background: #004d25;
+      border-color: #34d399;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
+    }
+    .night-btn.locked {
+      background: #1a0b0d;
+      border-color: #5c1920;
+      color: #9ca3af;
+      opacity: 0.78;
+    }
+    .diff-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 7px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .diff-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 12px;
+      border: 1.5px solid #7f1d1d;
+      background: #1a0709;
+      color: #fecaca;
+    }
+    .diff-btn.active {
+      background: #991b1b;
+      border-color: #fef08a;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.5);
+    }
+    .help-box {
+      margin: 14px auto 0;
+      max-width: 740px;
+      background: rgba(0, 0, 0, 0.58);
+      border: 1px solid rgba(6, 95, 70, 0.85);
+      border-radius: 12px;
+      padding: 11px 15px;
+      text-align: left;
+      font-size: clamp(11px, 1.2vw, 13px);
+      color: #e5e7eb;
+      line-height: 1.45;
+    }
+    .help-box div { margin-bottom: 4px; display: flex; gap: 8px; }
+    .help-box div:last-child { margin-bottom: 0; }
+    .help-dot { color: #e11d48; font-weight: 900; }
+    .start-btn {
+      padding: 13px 38px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #8b1518 0%, #c81e1e 50%, #8b1518 100%);
+      border: 2px solid #fecaca;
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(16px, 1.9vw, 22px);
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 28px rgba(220, 38, 38, 0.6);
+      position: relative;
+      z-index: 5;
+    }
+    .start-btn:hover { filter: brightness(1.12); }
+
+    .small-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: #004d25;
+      border: 1px solid rgba(52, 211, 153, 0.6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .small-btn:hover { filter: brightness(1.15); }
+    .danger-small-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(127, 29, 29, 0.75);
+      border: 1px solid rgba(252, 165, 165, 0.55);
+      color: #fecaca;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* ================= 2. HUD ИГРЫ ================= */
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-card {
+      background: rgba(3, 12, 7, 0.82);
+      border: 1.5px solid #047857;
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    }
+    .hud-card.blood-mode {
+      border-color: #ef4444;
+      background: rgba(48, 6, 10, 0.88);
+    }
+    .usage-bars {
+      display: flex;
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .usage-bar {
+      width: 11px;
+      height: 12px;
+      border-radius: 2px;
+      background: #374151;
+    }
+    .usage-bar.green { background: #34d399; box-shadow: 0 0 6px #34d399; }
+    .usage-bar.yellow { background: #facc15; box-shadow: 0 0 6px #facc15; }
+    .usage-bar.red { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+    .bottom-controls {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 34;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      width: calc(100% - 20px);
+      max-width: 720px;
+    }
+    .cam-toggle-btn {
+      padding: 10px 28px;
+      border-radius: 12px;
+      background: rgba(2, 16, 8, 0.9);
+      border: 2px solid #34d399;
+      color: #a7f3d0;
+      font-weight: 900;
+      font-size: clamp(12px, 1.4vw, 15px);
+      letter-spacing: 0.1em;
+      box-shadow: 0 0 22px rgba(0, 77, 37, 0.85);
+    }
+    .cam-toggle-btn:hover { background: #004d25; color: #fff; }
+    .torch-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(113, 63, 18, 0.92);
+      border: 2px solid #fde047;
+      color: #fef08a;
+      font-weight: 900;
+      font-size: clamp(12px, 1.3vw, 14px);
+    }
+
+    /* ================= 3. ПЛАНШЕТ КАМЕР ================= */
+    #cameraOverlay {
+      z-index: 26;
+      background: #020804;
+    }
+    .tablet-frame {
+      position: absolute;
+      inset: 0;
+      border: 10px solid #0e1e15;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.85);
+      pointer-events: none;
+    }
+    .tablet-frame.blood {
+      border-color: #7f1d1d;
+      box-shadow: inset 0 0 65px rgba(185, 28, 28, 0.65);
+    }
+    .cam-top-bar {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .cam-pill {
+      background: rgba(0, 0, 0, 0.76);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 9px;
+      padding: 6px 12px;
+    }
+    .cam-pill.blood {
+      border-color: rgba(248, 113, 113, 0.85);
+      background: rgba(54, 6, 10, 0.84);
+    }
+    .cam-map {
+      position: absolute;
+      right: 16px;
+      bottom: 68px;
+      width: 316px;
+      background: rgba(2, 12, 7, 0.9);
+      border: 2px solid #047857;
+      border-radius: 12px;
+      padding: 9px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+      z-index: 6;
+    }
+    .cam-map.blood {
+      border-color: #dc2626;
+      background: rgba(34, 4, 7, 0.92);
+    }
+    @media (max-width: 640px) {
+      .cam-map {
+        right: 8px;
+        left: 8px;
+        bottom: 66px;
+        width: auto;
+        padding: 7px;
+      }
+    }
+    .cam-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .cam-btn {
+      padding: 6px 4px;
+      border-radius: 6px;
+      border: 1.5px solid #065f46;
+      background: #081e12;
+      color: #a7f3d0;
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .cam-btn span { font-size: 9px; font-weight: 600; opacity: 0.92; display: block; }
+    .cam-btn.active {
+      background: #004d25;
+      border-color: #6ee7b7;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+    }
+    .cam-btn.has-char { border-color: #facc15; }
+    .cam-btn.blood {
+      background: #3b070c;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .cam-btn.blood.active {
+      background: #991b1b;
+      border-color: #fff;
+      color: #fff;
+    }
+
+    .hint-toast {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 32;
+      background: rgba(139, 21, 24, 0.94);
+      border: 1.5px solid #fecaca;
+      color: #fff;
+      padding: 5px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+    }
+    .hint-toast.show { opacity: 1; }
+
+    @keyframes chargePulse {
+      0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 0 18px rgba(250, 204, 21, 0.7); }
+      50% { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 34px rgba(239, 68, 68, 0.95); }
+    }
+    .charge-alert {
+      position: absolute;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: linear-gradient(90deg, #991b1b, #ca8a04, #991b1b);
+      border: 2px solid #fef08a;
+      color: #fff;
+      padding: 7px 20px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      pointer-events: none;
+      animation: chargePulse 0.7s infinite;
+      white-space: nowrap;
+    }
+
+    /* ================= 3.5. МИНИ-ИГРА БРЗ ================= */
+    #brzOverlay {
+      z-index: 45;
+      background: rgba(2, 10, 6, 0.92);
+      backdrop-filter: blur(6px);
+      padding: 16px;
+    }
+    .brz-modal {
+      width: 100%;
+      max-width: 680px;
+      background: linear-gradient(180deg, #071b10 0%, #0a2215 100%);
+      border: 2.5px solid #047857;
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 0 42px rgba(0, 77, 37, 0.75), inset 0 0 30px rgba(0,0,0,0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .brz-title {
+      font-size: clamp(18px, 2.8vw, 26px);
+      font-weight: 900;
+      color: #fff;
+      text-align: center;
+      margin: 0;
+      letter-spacing: 0.06em;
+    }
+    .brz-sub {
+      font-size: clamp(11px, 1.5vw, 13px);
+      color: #a7f3d0;
+      text-align: center;
+      margin: -8px 0 0;
+    }
+    .brz-slots-row, .brz-pool-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .brz-slot {
+      min-height: 104px;
+      border: 2.5px dashed #34d399;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .brz-slot.drag-over {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: #fef08a;
+      transform: scale(1.03);
+    }
+    .brz-slot-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #6ee7b7;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .brz-pool {
+      min-height: 92px;
+      border: 1.5px solid #065f46;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 10px;
+    }
+    .brz-block {
+      width: 100%;
+      min-height: 66px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: grab;
+      border: 2.5px solid #fff;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      text-align: center;
+      padding: 6px;
+    }
+    .brz-block:active { cursor: grabbing; transform: scale(0.96); }
+    .brz-block.selected {
+      transform: scale(1.05);
+      box-shadow: 0 0 22px #fff, 0 0 10px #fef08a;
+      border-color: #fef08a;
+    }
+    .brz-block[data-color="yellow"] { background: linear-gradient(135deg, #facc15, #ca8a04); color: #111827; }
+    .brz-block[data-color="red"]    { background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff; }
+    .brz-block[data-color="green"]  { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; }
+    .brz-block-num { font-size: 10px; opacity: 0.92; font-weight: 800; margin-top: 2px; }
+    .brz-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .brz-hint-chip {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid #065f46;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 11px;
+      color: #d1fae5;
+      text-align: center;
+    }
+    .brz-short-flash { animation: redFlash 0.12s 4; }
+
+    /* ================= 4. СКРИМЕР / GAME OVER / ПОБЕДА ================= */
+    #jumpscareScreen { z-index: 50; background: #000; }
+    .jumpscare-caption {
+      position: absolute;
+      bottom: 36px;
+      z-index: 20;
+      padding: 10px 26px;
+      background: #8b1518;
+      border: 3px solid #fff;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(20px, 3.4vw, 38px);
+      letter-spacing: 0.06em;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.85);
+    }
+    #gameOverScreen {
+      z-index: 50;
+      background: linear-gradient(180deg, #000 0%, #240507 50%, #000 100%);
+      padding: 24px;
+    }
+    #victoryScreen {
+      z-index: 50;
+      background: linear-gradient(180deg, #041a0d 0%, #004d25 50%, #020c06 100%);
+      padding: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="gameContainer" class="game-frame">
+
+    <!-- ==================== 1. ЭКРАН СТАРТА ==================== -->
+    <div id="startScreen" class="abs-full flex flex-col justify-between">
+      <div class="menu-header">
+        <div class="flex items-center" style="gap: 12px;">
+          <div class="logo-circle">5</div>
+          <div>
+            <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.14em; color:#34d399; font-weight:800;">Ночная смена</div>
+            <div id="progressSummary" style="font-size:12px; color:#d1d5db;">Магазин № 1488 • Смена 00:00 — 12:30</div>
+          </div>
+        </div>
+        <div class="flex items-center" style="gap: 8px; flex-wrap: wrap;">
+          <button id="resetProgressBtn" class="panel-btn danger-small-btn" type="button">Сброс прогресса</button>
+          <button id="soundToggleStart" class="panel-btn small-btn" type="button">Звук: ВКЛ</button>
+        </div>
+      </div>
+
+      <div class="text-center" style="padding: 4px 0; position: relative; z-index: 2;">
+        <h1 class="menu-title lamp-flicker">ПЯТЬ НОЧЕЙ В <span>ПЯТЁРОЧКЕ</span></h1>
+        <p class="menu-sub font-mono-crt">00:00–12:30 • РАССВЕТ 06:30 • В 11:00 ТЁТЯ ЗИНА</p>
+
+        <div class="night-row" id="nightRow">
+          <button type="button" data-night="1" class="panel-btn night-btn active">Ночь 1</button>
+          <button type="button" data-night="2" class="panel-btn night-btn locked">🔒 Ночь 2</button>
+          <button type="button" data-night="3" class="panel-btn night-btn locked">🔒 Ночь 3</button>
+          <button type="button" data-night="4" class="panel-btn night-btn locked">🔒 Ночь 4</button>
+          <button type="button" data-night="5" class="panel-btn night-btn locked">🔒 Ночь 5</button>
+          <button type="button" data-night="6" class="panel-btn night-btn locked">🔒 Ночь 6</button>
+          <button type="button" data-night="7" class="panel-btn night-btn locked">🔒 Ночь 7</button>
+        </div>
+
+        <div class="diff-row" id="diffRow">
+          <button type="button" data-diff="easy" class="panel-btn diff-btn">Лёгкий</button>
+          <button type="button" data-diff="normal" class="panel-btn diff-btn active">Средний</button>
+          <button type="button" data-diff="hard" class="panel-btn diff-btn">Сложный</button>
+          <button type="button" data-diff="very_hard" class="panel-btn diff-btn">Трудный</button>
+          <button type="button" data-diff="nightmare" class="panel-btn diff-btn">Кошмарный</button>
+        </div>
+
+        <div class="help-box">
+          <div><span class="help-dot">•</span><span><strong>ОКНА И ДВЕРИ:</strong> Обзор мышью/свайпом. Двери <b>Q / E</b>, свет <b>A / D</b>. В боковых окнах видны силуэты и таймер секунд до атаки.</span></div>
+          <div><span class="help-dot">•</span><span><strong>РАССВЕТ (06:30) И ФОНАРЬ [L]:</strong> Светлеет, расход света 0; фонарь отгоняет обычных до 11:00 (не действует на Тётю Зину).</span></div>
+          <div><span class="help-dot">•</span><span><strong>11:00 КРОВЬ:</strong> Все камеры в крови, обычные пропадают, сверхсильная <b>Тётя Зина</b> охотится до 12:30.</span></div>
+          <div><span class="help-dot">•</span><span><strong>БРЗ (+35%):</strong> На 20/15/10/5% — «Зарядись!». Схема: <b>Зелёный (лево)</b>, <b>Жёлтый (центр)</b>, <b>Красный (право)</b>.</span></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center" style="gap: 8px; padding-bottom: 4px; position: relative; z-index: 5;">
+        <button id="startBtn" class="panel-btn start-btn" type="button">НАЧАТЬ СМЕНУ</button>
+      </div>
+
+      <div class="abs-full scanlines"></div>
+      <div class="abs-full vignette"></div>
+    </div>
+
+    <!-- ==================== 2. ОСНОВНОЙ ИГРОВОЙ ЭКРАН ==================== -->
+    <div id="gameScreen" class="abs-full hidden">
+      <canvas id="officeCanvas" style="width:100%; height:100%; display:block; cursor:pointer;"></canvas>
+
+      <div id="hintToast" class="hint-toast">ШОРОХ У ДВЕРИ!</div>
+      <div id="chargeAlert" class="charge-alert hidden">⚡ ЗАРЯДИСЬ! ⚡</div>
+
+      <!-- Мини-игра БРЗ -->
+      <div id="brzOverlay" class="abs-full hidden flex items-center justify-center">
+        <div class="brz-modal" id="brzModal">
+          <h2 class="brz-title font-mono-crt">⚡ НАСТРОЙКА БРЗ (+35%)</h2>
+          <p class="brz-sub">Блоковой Разрядный Зарядник • Расставь блоки перетаскиванием или кликом</p>
+
+          <div class="brz-hint-chip">
+            Схема: <b>СЛЕВА — ЗЕЛЁНЫЙ (№3)</b> • <b>ПО СЕРЕДИНЕ — ЖЁЛТЫЙ (№1)</b> • <b>СПРАВА — КРАСНЫЙ (№2)</b>
+          </div>
+
+          <div class="brz-slots-row">
+            <div class="brz-slot" data-slot="left">
+              <div class="brz-slot-label">СЛЕВА</div>
+              <div class="brz-slot-body" style="width:100%;"></div>
+            </div>
+            <div class="brz-slot" data-slot="center">
+              <div class="brz-slot-label">ПО СЕРЕДИНЕ</div>
+              <div class="brz-slot-body" style="width:100%;"></div>
+            </div>
+            <div class="brz-slot" data-slot="right">
+              <div class="brz-slot-label">СПРАВА</div>
+              <div class="brz-slot-body" style="width:100%;"></div>
+            </div>
+          </div>
+
+          <div class="brz-pool">
+            <div style="font-size:10px; font-weight:800; color:#6ee7b7; letter-spacing:0.1em; margin-bottom:8px; text-align:center;">ДОСТУПНЫЕ БЛОКИ БРЗ</div>
+            <div class="brz-pool-row" id="brzPool">
+              <div class="brz-block" draggable="true" data-color="yellow">
+                <span>БРЗ #1</span>
+                <span class="brz-block-num">ЖЁЛТЫЙ</span>
+              </div>
+              <div class="brz-block" draggable="true" data-color="red">
+                <span>БРЗ #2</span>
+                <span class="brz-block-num">КРАСНЫЙ</span>
+              </div>
+              <div class="brz-block" draggable="true" data-color="green">
+                <span>БРЗ #3</span>
+                <span class="brz-block-num">ЗЕЛЁНЫЙ</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="brz-actions">
+            <button id="brzCheckBtn" class="panel-btn start-btn" type="button" style="padding:11px 28px; font-size:16px;">ЗАПУСТИТЬ (+35%)</button>
+            <button id="brzCancelBtn" class="panel-btn small-btn" type="button" style="padding:11px 22px; font-size:14px; background:#374151; border-color:#6b7280;">ОТМЕНА</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Планшет камер (9 камер) -->
+      <div id="cameraOverlay" class="abs-full hidden">
+        <canvas id="cameraCanvas" style="width:100%; height:100%; display:block;"></canvas>
+        <div id="tabletFrame" class="tablet-frame"></div>
+
+        <div class="cam-top-bar">
+          <div id="camPillLeft" class="cam-pill">
+            <div class="flex items-center" style="gap:8px;">
+              <span class="rec-dot" style="width:11px; height:11px; border-radius:50%; background:#dc2626; display:inline-block;"></span>
+              <span id="camLabelTitle" class="font-mono-crt" style="font-size:18px; font-weight:700; color:#fff;">CAM 1: Главный зал</span>
+            </div>
+            <div id="camSubtitle" style="font-size:11px; color:#6ee7b7; font-weight:700;">Стеллажи • Вася</div>
+          </div>
+
+          <div id="camPillRight" class="cam-pill text-right font-mono-crt">
+            <div id="camTimestamp" style="font-size:16px; color:#fff; font-weight:700;">24.12.2026 00:00</div>
+            <div id="camRecLabel" style="font-size:11px; color:#f87171;">REC ● LIVE CCTV</div>
+          </div>
+        </div>
+
+        <div id="camMap" class="cam-map">
+          <div class="flex justify-between items-center" style="margin-bottom:6px; font-size:10px; font-weight:800; color:#34d399; letter-spacing:0.1em;">
+            <span>СХЕМА МАГАЗИНА (3×3)</span>
+            <span style="color:#f87171;">9 КАМЕР</span>
+          </div>
+          <div class="cam-grid" id="camGrid">
+            <button type="button" data-cam="5" class="panel-btn cam-btn">CAM 5<span>Склад</span></button>
+            <button type="button" data-cam="1" class="panel-btn cam-btn active">CAM 1<span>Главный зал</span></button>
+            <button type="button" data-cam="6" class="panel-btn cam-btn">CAM 6<span>Холодильники</span></button>
+            <button type="button" data-cam="3" class="panel-btn cam-btn">CAM 3<span>Овощи</span></button>
+            <button type="button" data-cam="2" class="panel-btn cam-btn">CAM 2<span>Кассы</span></button>
+            <button type="button" data-cam="4" class="panel-btn cam-btn">CAM 4<span>Выпечка</span></button>
+            <button type="button" data-cam="7" class="panel-btn cam-btn">CAM 7<span>Алкоголь</span></button>
+            <button type="button" data-cam="8" class="panel-btn cam-btn">CAM 8<span>Вход/Тамбур</span></button>
+            <button type="button" data-cam="9" class="panel-btn cam-btn">CAM 9<span>Серверная</span></button>
+          </div>
+          <div style="margin-top:6px; padding-top:5px; border-top:1px solid rgba(6,95,70,0.6); text-align:center; font-size:10px; color:#d1d5db; font-weight:800; letter-spacing:0.06em;">
+            [ ВЫ: ОФИС ОХРАНЫ • 00:00–12:30 ]
+          </div>
+        </div>
+      </div>
+
+      <!-- HUD -->
+      <div class="hud-top hud-breath">
+        <div id="hudPowerCard" class="hud-card flex items-center pointer-auto" style="gap: 12px;">
+          <div>
+            <div id="hudNight" style="font-size:10px; color:#34d399; font-weight:800; text-transform:uppercase;">Ночь 1 · Средний</div>
+            <div id="hudPower" class="font-mono-crt" style="font-size:20px; font-weight:700; color:#fff; line-height:1.1;">100%</div>
+          </div>
+          <div>
+            <div style="font-size:9px; color:#9ca3af; text-transform:uppercase; font-weight:700;">Нагрузка</div>
+            <div id="usageBars" class="usage-bars">
+              <div class="usage-bar green"></div>
+              <div class="usage-bar"></div>
+              <div class="usage-bar"></div>
+              <div class="usage-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center pointer-auto" style="gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+          <button id="restartHudBtn" class="panel-btn small-btn" type="button" style="background:rgba(139,21,24,0.85); border-color:#fca5a5;">↻</button>
+          <button id="menuHudBtn" class="panel-btn small-btn" type="button" style="background:rgba(3,12,7,0.85);">Меню</button>
+          <button id="soundToggleHud" class="panel-btn small-btn" type="button" style="background:rgba(3,12,7,0.85);">Звук: ВКЛ</button>
+          <div id="hudClockCard" class="hud-card text-right">
+            <div id="hudPhase" style="font-size:9px; color:#9ca3af; text-transform:uppercase; font-weight:700;">Ночь</div>
+            <div id="hudClock" class="font-mono-crt" style="font-size:23px; font-weight:700; color:#6ee7b7; line-height:1;">00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Нижняя панель -->
+      <div class="bottom-controls">
+        <button id="cameraToggleBtn" class="panel-btn cam-toggle-btn" type="button">КАМЕРЫ [SPACE]</button>
+        <button id="torchHudBtn" class="panel-btn torch-btn" type="button" disabled>🔦 ФОНАРЬ [L]</button>
+      </div>
+
+      <div class="abs-full scanlines" style="z-index:28;"></div>
+      <div class="abs-full vignette" style="z-index:28;"></div>
+    </div>
+
+    <!-- ==================== 4. СКРИМЕР ==================== -->
+    <div id="jumpscareScreen" class="abs-full hidden flex flex-col items-center justify-center">
+      <div class="abs-full red-flash"></div>
+      <canvas id="jumpscareCanvas" style="width:100%; height:100%; position:relative; z-index:10;" class="jumpscare-shake"></canvas>
+      <div id="jumpscareCaption" class="jumpscare-caption hidden">ГАЛЯ, У НАС ОТМЕНА!</div>
+    </div>
+
+    <!-- ==================== 5. GAME OVER ==================== -->
+    <div id="gameOverScreen" class="abs-full hidden flex flex-col items-center justify-center text-center">
+      <div class="font-mono-crt" style="color:#ef4444; font-size:26px; font-weight:700; letter-spacing:0.12em;">СВЯЗЬ ПОТЕРЯНА</div>
+      <h2 style="font-size:clamp(34px, 6vw, 62px); font-weight:900; margin:8px 0; color:#fff; text-shadow:0 0 24px rgba(220,38,38,0.85);">СМЕНА ОКОНЧЕНА</h2>
+      <p id="killerText" style="font-size:clamp(16px, 2vw, 22px); color:#fecaca; font-weight:700; margin:10px 0 28px;"></p>
+      <div class="flex" style="gap:12px; flex-wrap:wrap; justify-content:center;">
+        <button id="retryBtn" class="panel-btn start-btn" type="button" style="padding:13px 32px; font-size:17px;">ПОВТОРИТЬ СМЕНУ</button>
+        <button id="menuBtnOver" class="panel-btn small-btn" type="button" style="padding:13px 26px; font-size:16px;">В МЕНЮ</button>
+      </div>
+      <div class="abs-full scanlines"></div>
+    </div>
+
+    <!-- ==================== 6. ПОБЕДА (12:30) ==================== -->
+    <div id="victoryScreen" class="abs-full hidden flex flex-col items-center justify-center text-center">
+      <div class="logo-circle" style="width:76px; height:76px; font-size:42px; margin-bottom:16px;">5</div>
+      <h2 style="font-size:clamp(34px, 6vw, 60px); font-weight:900; margin:0; color:#fff;">СМЕНА СДАНА!</h2>
+      <div class="font-mono-crt" style="font-size:clamp(48px, 8vw, 76px); font-weight:700; color:#6ee7b7; margin:6px 0;">12:30</div>
+      <p id="victoryDesc" style="font-size:clamp(15px, 1.8vw, 19px); color:#d1fae5; max-width:500px; margin:8px 0 28px;">
+        Вы пережили смену до 12:30 и открыли следующую ночь!
+      </p>
+      <div class="flex" style="gap:12px; flex-wrap:wrap; justify-content:center;">
+        <button id="nextNightBtn" class="panel-btn start-btn" type="button" style="padding:13px 32px; font-size:17px;">СЛЕДУЮЩАЯ НОЧЬ</button>
+        <button id="menuBtnWin" class="panel-btn small-btn" type="button" style="padding:13px 26px; font-size:16px;">В МЕНЮ</button>
+      </div>
+      <div class="abs-full scanlines"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ПРОДВИНУТЫЙ WEB AUDIO API СИНТЕЗАТОР (WAA)
+    // =========================================================================
+    const Sound = {
+      ctx: null,
+      masterGain: null,
+      enabled: true,
+      ambOsc: null,
+      buzzOsc: null,
+      ambGain: null,
+      noiseBuffer: null,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.enabled ? 0.85 : 0;
+            this.masterGain.connect(this.ctx.destination);
+
+            const len = this.ctx.sampleRate * 1.2;
+            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      },
+
+      setEnabled(v) {
+        this.enabled = v;
+        try {
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(v ? 0.85 : 0, this.ctx.currentTime, 0.08);
+          }
+        } catch (e) {}
+      },
+
+      startAmbient() {
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain || this.ambOsc) return;
+          const t = this.ctx.currentTime;
+
+          const hum = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          hum.type = 'sawtooth';
+          hum.frequency.value = 54;
+          filter.type = 'lowpass';
+          filter.frequency.value = 135;
+          gain.gain.value = 0.045;
+          hum.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          hum.start(t);
+
+          const buzz = this.ctx.createOscillator();
+          const buzzGain = this.ctx.createGain();
+          buzz.type = 'square';
+          buzz.frequency.value = 100;
+          buzzGain.gain.value = 0.012;
+          buzz.connect(buzzGain);
+          buzzGain.connect(this.masterGain);
+          buzz.start(t);
+
+          this.ambOsc = hum;
+          this.buzzOsc = buzz;
+          this.ambGain = gain;
+        } catch (e) {}
+      },
+
+      stopAmbient() {
+        try {
+          if (this.ambOsc) { this.ambOsc.stop(); this.ambOsc = null; }
+          if (this.buzzOsc) { this.buzzOsc.stop(); this.buzzOsc = null; }
+          this.ambGain = null;
+        } catch (e) {}
+      },
+
+      playDoor() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(175, t);
+          osc.frequency.exponentialRampToValueAtTime(32, t + 0.24);
+          g.gain.setValueAtTime(0.38, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(t); osc.stop(t + 0.29);
+
+          if (this.noiseBuffer) {
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.noiseBuffer;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 520;
+            const ng = this.ctx.createGain();
+            ng.gain.setValueAtTime(0.18, t);
+            ng.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            n.connect(bp); bp.connect(ng); ng.connect(this.masterGain);
+            n.start(t); n.stop(t + 0.17);
+          }
+        } catch (e) {}
+      },
+
+      playButton() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(920, t);
+          osc.frequency.exponentialRampToValueAtTime(540, t + 0.055);
+          g.gain.setValueAtTime(0.09, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(t); osc.stop(t + 0.065);
+        } catch (e) {}
+      },
+
+      playStatic() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 900;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          src.connect(hp); hp.connect(g); g.connect(this.masterGain);
+          src.start(t); src.stop(t + 0.13);
+        } catch (e) {}
+      },
+
+      playStep(pan = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(98, t);
+          osc.frequency.exponentialRampToValueAtTime(26, t + 0.16);
+          g.gain.setValueAtTime(0.2, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          if (this.ctx.createStereoPanner) {
+            const p = this.ctx.createStereoPanner();
+            p.pan.value = Math.max(-1, Math.min(1, pan));
+            osc.connect(g); g.connect(p); p.connect(this.masterGain);
+          } else {
+            osc.connect(g); g.connect(this.masterGain);
+          }
+          osc.start(t); osc.stop(t + 0.19);
+        } catch (e) {}
+      },
+
+      playTorch() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1320, t);
+          osc.frequency.exponentialRampToValueAtTime(420, t + 0.18);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(t); osc.stop(t + 0.21);
+        } catch (e) {}
+      },
+
+      playChargeAlert() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (this.ctx && this.masterGain) {
+            const t = this.ctx.currentTime;
+            [920, 640, 920].forEach((freq, i) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(freq, t + i * 0.11);
+              g.gain.setValueAtTime(0.11, t + i * 0.11);
+              g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.1);
+              osc.connect(g); g.connect(this.masterGain);
+              osc.start(t + i * 0.11); osc.stop(t + i * 0.11 + 0.11);
+            });
+          }
+        } catch (e) {}
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance('Зарядись!');
+            u.lang = 'ru-RU'; u.rate = 1.1; u.pitch = 0.9; u.volume = 0.85;
+            window.speechSynthesis.speak(u);
+          }
+        } catch (e) {}
+      },
+
+      playBloodFinale() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          // Sub drop
+          const sub = this.ctx.createOscillator();
+          const subG = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(140, t);
+          sub.frequency.exponentialRampToValueAtTime(30, t + 1.1);
+          subG.gain.setValueAtTime(0.45, t);
+          subG.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+          sub.connect(subG); subG.connect(this.masterGain);
+          sub.start(t); sub.stop(t + 1.25);
+
+          // Alarm siren + heartbeat
+          [0, 0.45, 0.9, 1.35].forEach((off, idx) => {
+            const hb = this.ctx.createOscillator();
+            const hbg = this.ctx.createGain();
+            hb.type = 'triangle';
+            hb.frequency.setValueAtTime(idx % 2 === 0 ? 78 : 62, t + off);
+            hbg.gain.setValueAtTime(0.32, t + off);
+            hbg.gain.exponentialRampToValueAtTime(0.001, t + off + 0.25);
+            hb.connect(hbg); hbg.connect(this.masterGain);
+            hb.start(t + off); hb.stop(t + off + 0.28);
+          });
+        } catch (e) {}
+      },
+
+      playShortCircuit() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(155, t);
+          osc.frequency.exponentialRampToValueAtTime(38, t + 0.44);
+          g.gain.setValueAtTime(0.24, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(t); osc.stop(t + 0.5);
+        } catch (e) {}
+      },
+
+      playChargeHum() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(115, t);
+          osc.frequency.exponentialRampToValueAtTime(490, t + 0.68);
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.74);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(t); osc.stop(t + 0.78);
+        } catch (e) {}
+      },
+
+      playJumpscare() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          const t = this.ctx.currentTime;
+          [220, 311, 466, 698].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = i % 2 === 0 ? 'sawtooth' : 'square';
+            osc.frequency.setValueAtTime(f, t);
+            osc.frequency.linearRampToValueAtTime(f * 1.75, t + 0.35);
+            osc.frequency.exponentialRampToValueAtTime(68, t + 1.15);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
+            osc.connect(g); g.connect(this.masterGain);
+            osc.start(t); osc.stop(t + 1.3);
+          });
+          if (this.noiseBuffer) {
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.noiseBuffer;
+            const ng = this.ctx.createGain();
+            ng.gain.setValueAtTime(0.28, t);
+            ng.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+            n.connect(ng); ng.connect(this.masterGain);
+            n.start(t); n.stop(t + 0.9);
+          }
+        } catch (e) {}
+      },
+
+      playVictoryChime() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx || !this.masterGain) return;
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+            const t = this.ctx.currentTime + idx * 0.18;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n, t);
+            g.gain.setValueAtTime(0.2, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+            osc.connect(g); g.connect(this.masterGain);
+            osc.start(t); osc.stop(t + 0.65);
+          });
+        } catch (e) {}
+      }
+    };
+
+    // =========================================================================
+    // 2. ПРОЦЕДУРНЫЕ 2D ТЕКСТУРЫ (CanvasPattern)
+    // =========================================================================
+    const Textures = {
+      floor: null,
+      floorBlood: null,
+      shutter: null,
+      desk: null,
+      shelf: null,
+      bloodOverlay: null,
+
+      build() {
+        // 1. Плитка пола
+        const fc = document.createElement('canvas');
+        fc.width = 96; fc.height = 96;
+        const fctx = fc.getContext('2d');
+        fctx.fillStyle = '#14261c'; fctx.fillRect(0, 0, 96, 96);
+        fctx.fillStyle = '#0b1610'; fctx.fillRect(48, 0, 48, 48); fctx.fillRect(0, 48, 48, 48);
+        fctx.strokeStyle = 'rgba(255,255,255,0.06)'; fctx.lineWidth = 1;
+        fctx.strokeRect(0, 0, 48, 48); fctx.strokeRect(48, 48, 48, 48);
+        fctx.fillStyle = 'rgba(255,255,255,0.04)'; fctx.fillRect(6, 6, 18, 5);
+        this.floor = fctx.createPattern(fc, 'repeat');
+
+        // Кровавый пол
+        const fbc = document.createElement('canvas');
+        fbc.width = 96; fbc.height = 96;
+        const fbctx = fbc.getContext('2d');
+        fbctx.fillStyle = '#2d070c'; fbctx.fillRect(0, 0, 96, 96);
+        fbctx.fillStyle = '#160306'; fbctx.fillRect(48, 0, 48, 48); fbctx.fillRect(0, 48, 48, 48);
+        fbctx.fillStyle = 'rgba(185, 28, 28, 0.35)';
+        fbctx.beginPath(); fbctx.arc(24, 24, 12, 0, Math.PI * 2); fbctx.fill();
+        this.floorBlood = fbctx.createPattern(fbc, 'repeat');
+
+        // 2. Ребристые рольставни
+        const sc = document.createElement('canvas');
+        sc.width = 64; sc.height = 24;
+        const sctx = sc.getContext('2d');
+        sctx.fillStyle = '#1f2937'; sctx.fillRect(0, 0, 64, 24);
+        sctx.fillStyle = '#374151'; sctx.fillRect(0, 2, 64, 5);
+        sctx.fillStyle = '#0f172a'; sctx.fillRect(0, 18, 64, 4);
+        this.shutter = sctx.createPattern(sc, 'repeat');
+
+        // 3. Дерево стола
+        const dc = document.createElement('canvas');
+        dc.width = 128; dc.height = 64;
+        const dctx = dc.getContext('2d');
+        dctx.fillStyle = '#2a1a12'; dctx.fillRect(0, 0, 128, 64);
+        dctx.strokeStyle = 'rgba(255,220,180,0.08)'; dctx.lineWidth = 2;
+        for (let y = 6; y < 64; y += 10) {
+          dctx.beginPath(); dctx.moveTo(0, y); dctx.bezierCurveTo(40, y - 3, 88, y + 3, 128, y); dctx.stroke();
+        }
+        this.desk = dctx.createPattern(dc, 'repeat');
+
+        // 4. Стеллажи
+        const shc = document.createElement('canvas');
+        shc.width = 80; shc.height = 80;
+        const shctx = shc.getContext('2d');
+        shctx.fillStyle = '#112519'; shctx.fillRect(0, 0, 80, 80);
+        shctx.fillStyle = '#1e3e2b'; shctx.fillRect(0, 18, 80, 8); shctx.fillRect(0, 52, 80, 8);
+        shctx.fillStyle = '#004d25'; shctx.fillRect(10, 8, 14, 10);
+        shctx.fillStyle = '#8b1518'; shctx.fillRect(34, 8, 16, 10);
+        shctx.fillStyle = '#eab308'; shctx.fillRect(16, 42, 18, 10);
+        this.shelf = shctx.createPattern(shc, 'repeat');
+
+        // 5. Кровь и потёки
+        const bc = document.createElement('canvas');
+        bc.width = 256; bc.height = 256;
+        const bctx = bc.getContext('2d');
+        bctx.fillStyle = 'rgba(153, 27, 27, 0.22)';
+        for (let i = 0; i < 18; i++) {
+          const x = (i * 47) % 240 + 8;
+          const len = 35 + (i % 5) * 28;
+          bctx.fillRect(x, 0, 6 + (i % 3) * 3, len);
+        }
+        this.bloodOverlay = bctx.createPattern(bc, 'repeat');
+      }
+    };
+
+    // =========================================================================
+    // 3. ДАННЫЕ КАМЕР, СЛОЖНОСТЕЙ И 9 ПЕРСОНАЖЕЙ + ТЁТЯ ЗИНА
+    // =========================================================================
+    const CAMERAS = {
+      1: { title: 'CAM 1: Главный зал',     sub: 'Стеллажи • Вася' },
+      2: { title: 'CAM 2: Кассы',           sub: 'Кассовые ленты • Тётя Галя' },
+      3: { title: 'CAM 3: Овощной отдел',   sub: 'Ящики • Помидор «Красная цена»' },
+      4: { title: 'CAM 4: Хлеб и выпечка',  sub: 'Витрины • Пекарь Боря' },
+      5: { title: 'CAM 5: Склад',           sub: 'Паллеты • Грузчик Толик' },
+      6: { title: 'CAM 6: Холодильники',    sub: 'Молочка • Снежана' },
+      7: { title: 'CAM 7: Алкоголь',        sub: 'Стеллажи • Дед Степаныч' },
+      8: { title: 'CAM 8: Вход/Тамбур',     sub: 'Двери • Курьер Макс' },
+      9: { title: 'CAM 9: Серверная',       sub: 'Стойки • Админ Коля' }
+    };
+
+    const DIFFICULTIES = {
+      easy:      { label: 'Лёгкий',    ai: 0.70, drain: 0.75, duration: 240 },
+      normal:    { label: 'Средний',   ai: 1.00, drain: 1.00, duration: 210 },
+      hard:      { label: 'Сложный',   ai: 1.28, drain: 1.18, duration: 190 },
+      very_hard: { label: 'Трудный',   ai: 1.56, drain: 1.35, duration: 175 },
+      nightmare: { label: 'Кошмарный', ai: 1.90, drain: 1.52, duration: 160 }
+    };
+
+    const NIGHT_MULT = [0, 0.75, 0.90, 1.05, 1.20, 1.36, 1.55, 1.78];
+    const TOTAL_SHIFT_MINS = 750; // 00:00 -> 12:30
+    const DAWN_START_MINS = 390;  // 06:30
+    const BLOOD_START_MINS = 660; // 11:00
+    const PROGRESS_KEY = 'pyaterochka_unlocked_night_v1';
+
+    function loadUnlockedNight() {
+      try {
+        const raw = Number(localStorage.getItem(PROGRESS_KEY));
+        if (raw >= 1 && raw <= 7) return raw;
+      } catch (e) {}
+      return 1;
+    }
+
+    function saveUnlockedNight(n) {
+      try {
+        localStorage.setItem(PROGRESS_KEY, String(Math.max(1, Math.min(7, n))));
+      } catch (e) {}
+    }
+
+    function createCharacters() {
+      return {
+        vasya:     { name: 'Охранник Вася',          tagline: 'Вася: «Предъявите чек!»',            route: [1, 2, 'LEFT_DOOR'],  posIndex: 0 },
+        galya:     { name: 'Тётя Галя',              tagline: 'Тётя Галя: «ГАЛЯ, У НАС ОТМЕНА!»',   route: [2, 4, 'RIGHT_DOOR'], posIndex: 0 },
+        tomato:    { name: 'Помидор «Красная цена»', tagline: 'Помидор: «По акции — бесплатно!»',    route: [3, 6, 'LEFT_DOOR'],  posIndex: 0 },
+        borya:     { name: 'Пекарь Боря',            tagline: 'Боря: «Свежий батон в затылок!»',    route: [4, 2, 'RIGHT_DOOR'], posIndex: 0 },
+        tolik:     { name: 'Грузчик Толик',          tagline: 'Толик: «Разгрузка на выход!»',       route: [5, 1, 'LEFT_DOOR'],  posIndex: 0 },
+        snezhana:  { name: 'Снежана-мерчандайзер',   tagline: 'Снежана: «Срок годности вышел!»',   route: [6, 4, 'RIGHT_DOOR'], posIndex: 0 },
+        stepanych: { name: 'Дед Степаныч',           tagline: 'Степаныч: «А скидка где?!»',        route: [7, 5, 'LEFT_DOOR'],  posIndex: 0 },
+        maks:      { name: 'Курьер Макс',            tagline: 'Макс: «Распишитесь в накладной!»',  route: [8, 2, 'RIGHT_DOOR'], posIndex: 0 },
+        kolya:     { name: 'Админ Коля',             tagline: 'Коля: «Сервер лёг вместе с тобой!»', route: [9, 1, 'LEFT_DOOR'],  posIndex: 0 }
+      };
+    }
+
+    let CHARACTERS = createCharacters();
+
+    const state = {
+      running: false,
+      pausedForBrz: false,
+      night: 1,
+      unlockedNight: loadUnlockedNight(),
+      difficulty: 'normal',
+      elapsedSec: 0,
+      power: 100,
+      warnThresholds: [20, 15, 10, 5],
+      warnedSet: new Set(),
+
+      brzGlowTimer: 0,
+      brzError: false,
+
+      leftDoorClosed: false,
+      rightDoorClosed: false,
+      leftDoorAnim: 0,
+      rightDoorAnim: 0,
+      leftLightOn: false,
+      rightLightOn: false,
+
+      camOpen: false,
+      currentCam: 1,
+      staticBurst: 0,
+
+      powerOut: false,
+      blackoutTimer: 7.5,
+
+      dawnFactor: 0,
+      torchCd: 0,
+      torchFlash: 0,
+
+      bloodMode: false,
+      bloodFlash: 0,
+      zinaSide: 'LEFT_DOOR',
+      zinaAttackTimer: 0,
+      zinaAttackLimit: 4.5,
+
+      parallaxX: 0,
+      targetParallaxX: 0,
+      attackTimers: {},
+      moveCooldown: {}
+    };
+
+    const wallButtons = {
+      leftDoor:     { x: 0, y: 0, w: 0, h: 0 },
+      leftLight:    { x: 0, y: 0, w: 0, h: 0 },
+      leftCharger:  { x: 0, y: 0, w: 0, h: 0 },
+      rightDoor:    { x: 0, y: 0, w: 0, h: 0 },
+      rightLight:   { x: 0, y: 0, w: 0, h: 0 },
+      rightCharger: { x: 0, y: 0, w: 0, h: 0 }
+    };
+
+    // =========================================================================
+    // 4. ДЕТАЛЬНАЯ 2D ОТРИСОВКА ВСЕХ 9 НПС + ТЁТЯ ЗИНА
+    // =========================================================================
+    function drawCharacter(ctx, id, x, y, scale = 1, isCloseUp = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(0, 145, 52, 16, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (id === 'zina') {
+        ctx.fillStyle = '#2d060a';
+        ctx.beginPath(); ctx.roundRect(-52, 16, 104, 130, 18); ctx.fill();
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath(); ctx.roundRect(-34, 24, 68, 120, 10); ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(0, -14, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(-14, -18, 6.5, 0, Math.PI * 2); ctx.arc(14, -18, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.arc(0, 7, 22, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#fff';
+        for (let i = -14; i <= 10; i += 8) ctx.fillRect(i, 7, 6, 8);
+      } else if (id === 'vasya') {
+        const bg = ctx.createLinearGradient(-46, 20, 46, 140);
+        bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#020617');
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-44, 24, 88, 120, 18); ctx.fill();
+        ctx.fillStyle = '#004d25'; ctx.fillRect(-44, 24, 28, 12); ctx.fillRect(16, 24, 28, 12);
+        ctx.fillStyle = '#8b1518'; ctx.fillRect(18, 52, 18, 22);
+        ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('5', 27, 68);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-14, 10, 28, 22);
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(0, -14, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0a192f'; ctx.beginPath(); ctx.arc(0, -28, 36, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -42, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isCloseUp ? '#ef4444' : '#fef08a';
+        ctx.beginPath(); ctx.arc(-13, -15, 4, 0, Math.PI * 2); ctx.arc(13, -15, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'galya') {
+        ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.roundRect(-45, 24, 90, 120, 18); ctx.fill();
+        ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.roundRect(-30, 26, 60, 114, 10); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillRect(-20, 44, 28, 13);
+        ctx.fillStyle = '#8b1518'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ГАЛЯ', -6, 53);
+        ctx.fillStyle = '#4b5563'; ctx.beginPath(); ctx.arc(0, -40, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.arc(0, -14, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 4;
+        ctx.strokeRect(-25, -26, 20, 15); ctx.strokeRect(5, -26, 20, 15);
+        ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(-15, -18, 4, 0, Math.PI * 2); ctx.arc(15, -18, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'tomato') {
+        const tg = ctx.createRadialGradient(-16, -6, 8, 0, 10, 56);
+        tg.addColorStop(0, '#ef4444'); tg.addColorStop(0.65, '#b91c1c'); tg.addColorStop(1, '#450a0a');
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.ellipse(0, 12, 54, 48, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(-22, -52); ctx.lineTo(12, -56); ctx.lineTo(30, -40); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-18, -2, 13, 0, Math.PI * 2); ctx.arc(18, -2, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(-16, -2, 5, 0, Math.PI * 2); ctx.arc(16, -2, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(-38, 42, 76, 30);
+        ctx.fillStyle = '#dc2626'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('КРАСНАЯ ЦЕНА', 0, 55);
+      } else if (id === 'borya') {
+        ctx.fillStyle = '#f9fafb'; ctx.beginPath(); ctx.roundRect(-44, 24, 88, 120, 16); ctx.fill();
+        ctx.fillStyle = '#d97706'; ctx.fillRect(-26, 48, 52, 42);
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, -14, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -44, 30, Math.PI, 0); ctx.fillRect(-30, -44, 60, 18); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-12, -16, 4.5, 0, Math.PI * 2); ctx.arc(12, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'tolik') {
+        ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(-50, 20, 100, 126, 16); ctx.fill();
+        ctx.fillStyle = '#f97316'; ctx.fillRect(-48, 72, 96, 14);
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(0, -14, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -32, 36, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-13, -15, 5, 0, Math.PI * 2); ctx.arc(13, -15, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'snezhana') {
+        ctx.fillStyle = '#0e7490'; ctx.beginPath(); ctx.roundRect(-42, 24, 84, 120, 18); ctx.fill();
+        ctx.fillStyle = '#cffafe'; ctx.beginPath(); ctx.arc(0, -14, 31, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22d3ee'; ctx.beginPath(); ctx.arc(0, -34, 34, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(-12, -16, 4.5, 0, Math.PI * 2); ctx.arc(12, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'stepanych') {
+        ctx.fillStyle = '#44403c'; ctx.beginPath(); ctx.roundRect(-44, 24, 88, 120, 16); ctx.fill();
+        ctx.fillStyle = '#d6d3d1'; ctx.beginPath(); ctx.arc(0, -14, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#78716c'; ctx.fillRect(-34, -42, 68, 16);
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(-12, -16, 4.5, 0, Math.PI * 2); ctx.arc(12, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else if (id === 'maks') {
+        ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.roundRect(-43, 24, 86, 120, 16); ctx.fill();
+        ctx.fillStyle = '#4ade80'; ctx.fillRect(-26, 46, 52, 24);
+        ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.arc(0, -14, 31, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.arc(0, -34, 33, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-12, -16, 4.5, 0, Math.PI * 2); ctx.arc(12, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // kolya
+        ctx.fillStyle = '#3b0764'; ctx.beginPath(); ctx.roundRect(-43, 24, 86, 120, 16); ctx.fill();
+        ctx.fillStyle = '#e9d5ff'; ctx.beginPath(); ctx.arc(0, -14, 31, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -16, 36, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
+        ctx.fillStyle = '#a855f7'; ctx.beginPath(); ctx.arc(-12, -16, 4.5, 0, Math.PI * 2); ctx.arc(12, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawWallButton(ctx, rect, label, active, colorOn, colorOff) {
+      ctx.save();
+      ctx.fillStyle = active ? colorOn : colorOff;
+      ctx.beginPath(); ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8); ctx.fill();
+      ctx.strokeStyle = active ? '#fff' : '#4b5563'; ctx.lineWidth = active ? 3 : 2; ctx.stroke();
+      if (active) { ctx.shadowColor = colorOn; ctx.shadowBlur = 16; }
+      ctx.fillStyle = '#fff';
+      ctx.font = `900 ${Math.max(10, rect.h * 0.21)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h * 0.42);
+      ctx.font = `700 ${Math.max(9, rect.h * 0.18)}px sans-serif`;
+      ctx.fillStyle = active ? '#fef08a' : '#d1d5db';
+      ctx.fillText(active ? 'ВКЛ' : 'ВЫКЛ', rect.x + rect.w / 2, rect.y + rect.h * 0.72);
+      ctx.restore();
+    }
+
+    function drawChargerIcon(ctx, rect, active) {
+      ctx.save();
+      const pulse = !active && state.power <= 20;
+      ctx.fillStyle = active ? '#15803d' : (pulse ? '#b45309' : '#0f291c');
+      ctx.beginPath(); ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8); ctx.fill();
+      ctx.strokeStyle = active ? '#86efac' : (pulse ? '#fef08a' : '#34d399');
+      ctx.lineWidth = pulse ? 3 : 2; ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = `900 ${Math.max(14, rect.h * 0.40)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🔋', rect.x + rect.w / 2, rect.y + rect.h * 0.36);
+      ctx.font = `800 ${Math.max(8, rect.h * 0.19)}px sans-serif`;
+      ctx.fillStyle = active ? '#bbf7d0' : '#fef08a';
+      ctx.fillText(active ? 'ЗАРЯД' : 'БРЗ', rect.x + rect.w / 2, rect.y + rect.h * 0.76);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. ОФИС С ОКНАМИ, ДВЕРЬМИ, ТЕКСТУРАМИ И ЧИСТЫМ ПК (БЕЗ РУКИ)
+    // =========================================================================
+    const officeCanvas = document.getElementById('officeCanvas');
+    const cameraCanvas = document.getElementById('cameraCanvas');
+    const jumpscareCanvas = document.getElementById('jumpscareCanvas');
+    const oCtx = officeCanvas.getContext('2d');
+    const cCtx = cameraCanvas.getContext('2d');
+    const jCtx = jumpscareCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const r = document.getElementById('gameScreen').getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        officeCanvas.width = r.width;
+        officeCanvas.height = r.height;
+        cameraCanvas.width = r.width;
+        cameraCanvas.height = r.height;
+        jumpscareCanvas.width = r.width;
+        jumpscareCanvas.height = r.height;
+      }
+    }
+
+    function getCharLocation(id) {
+      const c = CHARACTERS[id];
+      return c ? c.route[c.posIndex] : null;
+    }
+
+    function getDoorThreat(doorKey) {
+      if (state.bloodMode) {
+        if (state.zinaSide === doorKey) {
+          return { id: 'zina', name: 'Тётя Зина', rem: Math.max(0.1, state.zinaAttackLimit - state.zinaAttackTimer) };
+        }
+        return null;
+      }
+      let best = null;
+      Object.keys(CHARACTERS).forEach(id => {
+        if (getCharLocation(id) === doorKey) {
+          const rem = Math.max(0.1, 7.8 - (state.attackTimers[id] || 0));
+          if (!best || rem < best.rem) best = { id, name: CHARACTERS[id].name, rem };
+        }
+      });
+      return best;
+    }
+
+    function drawOffice() {
+      const w = officeCanvas.width;
+      const h = officeCanvas.height;
+      if (!w || !h) return;
+
+      const px = -state.parallaxX * (w * 0.045);
+
+      oCtx.save();
+      oCtx.fillStyle = state.powerOut ? '#020403' : (state.bloodMode ? '#1e0508' : '#081b10');
+      oCtx.fillRect(0, 0, w, h);
+      oCtx.translate(px, 0);
+
+      const floorY = h * 0.67;
+
+      // Пол с процедурной текстурой
+      oCtx.fillStyle = state.powerOut
+        ? '#030504'
+        : (state.bloodMode ? (Textures.floorBlood || '#2d070c') : (Textures.floor || '#14261c'));
+      oCtx.fillRect(-w * 0.08, floorY, w * 1.16, h * 0.36);
+
+      // Задняя стена
+      const wallGrad = oCtx.createLinearGradient(0, 0, 0, floorY);
+      if (state.powerOut) {
+        wallGrad.addColorStop(0, '#020403'); wallGrad.addColorStop(1, '#050806');
+      } else if (state.bloodMode) {
+        wallGrad.addColorStop(0, '#4c0b12'); wallGrad.addColorStop(1, '#1a0407');
+      } else {
+        wallGrad.addColorStop(0, '#0b2b19'); wallGrad.addColorStop(1, '#061a0f');
+      }
+      oCtx.fillStyle = wallGrad;
+      oCtx.fillRect(-w * 0.08, 0, w * 1.16, floorY);
+
+      if (state.dawnFactor > 0 && !state.powerOut && !state.bloodMode) {
+        oCtx.fillStyle = `rgba(254, 240, 138, ${0.24 * state.dawnFactor})`;
+        oCtx.fillRect(-w * 0.08, 0, w * 1.16, h);
+      }
+
+      if (!state.powerOut) {
+        oCtx.fillStyle = '#8b1518';
+        oCtx.fillRect(-w * 0.08, h * 0.05, w * 1.16, h * 0.028);
+
+        oCtx.fillStyle = '#8b1518';
+        oCtx.fillRect(w * 0.35, h * 0.12, w * 0.30, h * 0.15);
+        oCtx.strokeStyle = '#fff'; oCtx.lineWidth = 3;
+        oCtx.strokeRect(w * 0.35, h * 0.12, w * 0.30, h * 0.15);
+        oCtx.fillStyle = '#fff';
+        oCtx.font = `900 ${Math.max(15, w * 0.025)}px sans-serif`;
+        oCtx.textAlign = 'center';
+        oCtx.fillText('ПЯТЁРОЧКА', w * 0.5, h * 0.195);
+        oCtx.fillStyle = '#fef08a';
+        oCtx.font = `700 ${Math.max(10, w * 0.011)}px sans-serif`;
+        oCtx.fillText(state.bloodMode ? '11:00 • ТЁТЯ ЗИНА' : `НОЧЬ ${state.night} • 00:00–12:30`, w * 0.5, h * 0.245);
+      }
+
+      // Боковые окна рядом с дверьми
+      const winW = w * 0.085;
+      const winH = h * 0.24;
+      const winY = h * 0.16;
+      const leftWinX = w * 0.225;
+      const rightWinX = w * 0.69;
+
+      function renderWindow(wx, doorKey) {
+        const threat = getDoorThreat(doorKey);
+        const lit = !state.powerOut && (state.dawnFactor > 0.1 || state.bloodMode);
+        oCtx.fillStyle = lit ? (state.bloodMode ? '#3f0a11' : '#1b3628') : '#040a07';
+        oCtx.fillRect(wx, winY, winW, winH);
+        if (threat && !state.powerOut) {
+          oCtx.fillStyle = state.bloodMode ? '#ff1e42' : '#fef08a';
+          oCtx.beginPath();
+          oCtx.arc(wx + winW * 0.35, winY + winH * 0.52, 4, 0, Math.PI * 2);
+          oCtx.arc(wx + winW * 0.65, winY + winH * 0.52, 4, 0, Math.PI * 2);
+          oCtx.fill();
+        }
+        // Диагональный блик
+        oCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+        oCtx.lineWidth = 2;
+        oCtx.beginPath(); oCtx.moveTo(wx + 6, winY + winH - 6); oCtx.lineTo(wx + winW - 6, winY + 6); oCtx.stroke();
+        oCtx.strokeStyle = '#1f2937'; oCtx.lineWidth = 4;
+        oCtx.strokeRect(wx, winY, winW, winH);
+      }
+      renderWindow(leftWinX, 'LEFT_DOOR');
+      renderWindow(rightWinX, 'RIGHT_DOOR');
+
+      // Двери и рольставни
+      const doorW = w * 0.155;
+      const doorH = h * 0.62;
+      const leftX = w * 0.055;
+      const rightX = w * 0.79;
+      const doorY = h * 0.11;
+
+      function renderDoorway(x, lightOn, anim, doorKey) {
+        const lit = !state.powerOut && (lightOn || state.dawnFactor > 0.12);
+        oCtx.fillStyle = lit ? (state.bloodMode ? '#3b080e' : '#263a2d') : '#020604';
+        oCtx.fillRect(x, doorY, doorW, doorH);
+
+        const threat = getDoorThreat(doorKey);
+        if (threat && !state.powerOut) {
+          const jitter = Math.sin(performance.now() * 0.05) * 2.5;
+          if (lit) {
+            drawCharacter(oCtx, threat.id, x + doorW / 2 + jitter, doorY + doorH * 0.56, Math.min(doorW, doorH) / 138, true);
+          } else {
+            oCtx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            oCtx.beginPath();
+            oCtx.ellipse(x + doorW / 2 + jitter, doorY + doorH * 0.62, doorW * 0.34, doorH * 0.28, 0, 0, Math.PI * 2);
+            oCtx.fill();
+            oCtx.fillStyle = state.bloodMode ? '#ff1e42' : '#fef08a';
+            oCtx.beginPath();
+            oCtx.arc(x + doorW / 2 - 12 + jitter, doorY + doorH * 0.45, 4.5, 0, Math.PI * 2);
+            oCtx.arc(x + doorW / 2 + 12 + jitter, doorY + doorH * 0.45, 4.5, 0, Math.PI * 2);
+            oCtx.fill();
+          }
+
+          oCtx.fillStyle = 'rgba(24, 4, 8, 0.92)';
+          oCtx.strokeStyle = '#ef4444'; oCtx.lineWidth = 2;
+          oCtx.beginPath(); oCtx.roundRect(x + 4, doorY - 40, doorW - 8, 34, 7); oCtx.fill(); oCtx.stroke();
+          oCtx.fillStyle = '#fef08a';
+          oCtx.font = '900 13px monospace'; oCtx.textAlign = 'center';
+          oCtx.fillText(`${threat.rem.toFixed(1)}с`, x + doorW / 2, doorY - 18);
+        }
+
+        const shutterH = doorH * anim;
+        if (shutterH > 2) {
+          oCtx.fillStyle = Textures.shutter || '#1f2937';
+          oCtx.fillRect(x, doorY, doorW, shutterH);
+          if (shutterH > 24) {
+            oCtx.fillStyle = '#facc15';
+            oCtx.fillRect(x + 2, doorY + shutterH - 18, doorW - 4, 16);
+          }
+        }
+
+        if (state.brzGlowTimer > 0 && !state.powerOut) {
+          oCtx.strokeStyle = `rgba(250, 204, 21, ${Math.min(0.95, state.brzGlowTimer * 0.35)})`;
+          oCtx.lineWidth = 8;
+          oCtx.strokeRect(x - 4, doorY - 4, doorW + 8, doorH + 8);
+        }
+
+        if (state.torchFlash > 0 && !state.powerOut) {
+          oCtx.fillStyle = `rgba(254, 249, 195, ${state.torchFlash * 0.45})`;
+          oCtx.fillRect(x, doorY, doorW, doorH);
+        }
+
+        oCtx.strokeStyle = threat ? '#ef4444' : '#0f3d23';
+        oCtx.lineWidth = 5;
+        oCtx.strokeRect(x, doorY, doorW, doorH);
+      }
+
+      renderDoorway(leftX, state.leftLightOn, state.leftDoorAnim, 'LEFT_DOOR');
+      renderDoorway(rightX, state.rightLightOn, state.rightDoorAnim, 'RIGHT_DOOR');
+
+      // Настенные кнопки и зарядники БРЗ
+      const btnW = Math.max(46, w * 0.056);
+      const btnH = Math.max(42, h * 0.084);
+      const chargerH = Math.max(40, h * 0.078);
+      const btnY1 = h * 0.43;
+      const btnY2 = btnY1 + btnH + 9;
+      const btnY3 = btnY2 + btnH + 9;
+
+      const lpX = leftX + doorW + 10;
+      wallButtons.leftDoor    = { x: lpX + px, y: btnY1, w: btnW, h: btnH };
+      wallButtons.leftLight   = { x: lpX + px, y: btnY2, w: btnW, h: btnH };
+      wallButtons.leftCharger = { x: lpX + px, y: btnY3, w: btnW, h: chargerH };
+      drawWallButton(oCtx, { x: lpX, y: btnY1, w: btnW, h: btnH }, 'ДВЕРЬ [Q]', state.leftDoorClosed, '#b91c1c', '#16301f');
+      drawWallButton(oCtx, { x: lpX, y: btnY2, w: btnW, h: btnH }, 'СВЕТ [A]', state.leftLightOn, '#d97706', '#1e293b');
+      drawChargerIcon(oCtx, { x: lpX, y: btnY3, w: btnW, h: chargerH }, state.brzGlowTimer > 0);
+
+      const rpX = rightX - btnW - 10;
+      wallButtons.rightDoor    = { x: rpX + px, y: btnY1, w: btnW, h: btnH };
+      wallButtons.rightLight   = { x: rpX + px, y: btnY2, w: btnW, h: btnH };
+      wallButtons.rightCharger = { x: rpX + px, y: btnY3, w: btnW, h: chargerH };
+      drawWallButton(oCtx, { x: rpX, y: btnY1, w: btnW, h: btnH }, 'ДВЕРЬ [E]', state.rightDoorClosed, '#b91c1c', '#16301f');
+      drawWallButton(oCtx, { x: rpX, y: btnY2, w: btnW, h: btnH }, 'СВЕТ [D]', state.rightLightOn, '#d97706', '#1e293b');
+      drawChargerIcon(oCtx, { x: rpX, y: btnY3, w: btnW, h: chargerH }, state.brzGlowTimer > 0);
+
+      // Стол и чистый монитор ПК (без руки и без ТК)
+      oCtx.fillStyle = Textures.desk || '#2a1a12';
+      oCtx.fillRect(w * 0.27, h * 0.64, w * 0.46, h * 0.14);
+
+      const mw = Math.max(96, w * 0.13);
+      const mh = Math.max(62, h * 0.12);
+      const mx = w * 0.5 - mw / 2;
+      const my = h * 0.51;
+      oCtx.fillStyle = '#0f172a';
+      oCtx.strokeStyle = state.bloodMode ? '#ef4444' : '#10b981';
+      oCtx.lineWidth = 3;
+      oCtx.beginPath(); oCtx.roundRect(mx, my, mw, mh, 7); oCtx.fill(); oCtx.stroke();
+      oCtx.fillStyle = state.bloodMode ? '#2b0509' : '#052e16';
+      oCtx.fillRect(mx + 4, my + 4, mw - 8, mh - 8);
+      oCtx.fillStyle = state.bloodMode ? '#f87171' : '#6ee7b7';
+      oCtx.font = '800 10px monospace'; oCtx.textAlign = 'center';
+      oCtx.fillText(state.bloodMode ? 'СВЯЗЬ ПОТЕРЯНА' : 'КАССА #1488 OK', mx + mw / 2, my + mh / 2 + 3);
+
+      // Подсветка БРЗ
+      if (state.brzGlowTimer > 0 && !state.powerOut) {
+        [
+          { x: leftX + doorW / 2 - 22,  y: doorY - 34, color: '#22c55e', label: 'БРЗ' },
+          { x: w * 0.5 - 22,            y: h * 0.36,   color: '#facc15', label: 'БРЗ' },
+          { x: rightX + doorW / 2 - 22, y: doorY - 34, color: '#ef4444', label: 'БРЗ' }
+        ].forEach(b => {
+          oCtx.save();
+          oCtx.shadowColor = b.color; oCtx.shadowBlur = 24;
+          oCtx.fillStyle = b.color;
+          oCtx.beginPath(); oCtx.roundRect(b.x, b.y, 44, 24, 6); oCtx.fill();
+          oCtx.strokeStyle = '#fff'; oCtx.lineWidth = 2; oCtx.stroke();
+          oCtx.fillStyle = '#05110a'; oCtx.font = '900 10px sans-serif'; oCtx.textAlign = 'center';
+          oCtx.fillText(b.label, b.x + 22, b.y + 15);
+          oCtx.restore();
+        });
+      }
+
+      if (state.bloodMode && Textures.bloodOverlay) {
+        oCtx.fillStyle = Textures.bloodOverlay;
+        oCtx.fillRect(-w * 0.08, 0, w * 1.16, h * 0.55);
+      }
+
+      if (state.bloodFlash > 0) {
+        oCtx.fillStyle = `rgba(220, 38, 38, ${Math.min(0.65, state.bloodFlash * 0.45)})`;
+        oCtx.fillRect(-w * 0.08, 0, w * 1.16, h);
+      }
+
+      oCtx.restore();
+    }
+
+    // =========================================================================
+    // 6. 9 КАМЕР ВИДЕОНАБЛЮДЕНИЯ
+    // =========================================================================
+    function drawCameraScene() {
+      const w = cameraCanvas.width;
+      const h = cameraCanvas.height;
+      if (!w || !h) return;
+
+      const cam = state.currentCam;
+      cCtx.fillStyle = state.bloodMode ? '#2b0509' : (Textures.shelf || '#08170e');
+      cCtx.fillRect(0, 0, w, h);
+
+      if (!state.bloodMode) {
+        const present = Object.keys(CHARACTERS).filter(id => getCharLocation(id) === cam);
+        present.forEach((id, idx) => {
+          const offset = (idx - (present.length - 1) / 2) * (w * 0.20);
+          drawCharacter(cCtx, id, w * 0.5 + offset, h * 0.56, Math.min(w, h) / 410, false);
+        });
+      } else {
+        cCtx.fillStyle = Textures.bloodOverlay || 'rgba(185, 28, 28, 0.55)';
+        cCtx.fillRect(0, 0, w, h);
+        cCtx.fillStyle = 'rgba(185, 28, 28, 0.68)';
+        for (let i = 0; i < 12; i++) {
+          const bx = ((i * 179 + cam * 67) % Math.max(120, w - 40)) + 20;
+          const by = ((i * 103 + cam * 43) % Math.max(90, h - 40)) + 20;
+          cCtx.beginPath(); cCtx.arc(bx, by, 18 + (i % 4) * 14, 0, Math.PI * 2); cCtx.fill();
+        }
+        cCtx.fillStyle = '#fecaca';
+        cCtx.font = `900 ${Math.max(18, w * 0.028)}px sans-serif`;
+        cCtx.textAlign = 'center';
+        cCtx.fillText('🩸 ВСЕ УБИТЫ • ТЁТЯ ЗИНА ЖИВА 🩸', w / 2, h * 0.52);
+      }
+
+      const alpha = state.staticBurst > 0 ? 0.30 : 0.06;
+      cCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+      const count = state.staticBurst > 0 ? 180 : 55;
+      for (let i = 0; i < count; i++) {
+        cCtx.fillRect(Math.random() * w, Math.random() * h, Math.random() * 80 + 15, 2);
+      }
+    }
+
+    // =========================================================================
+    // 7. УПРАВЛЕНИЕ, ПРОГРЕСС И ИГРОВОЙ ЦИКЛ
+    // =========================================================================
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const cameraOverlay = document.getElementById('cameraOverlay');
+    const brzOverlay = document.getElementById('brzOverlay');
+    const brzModal = document.getElementById('brzModal');
+    const brzPool = document.getElementById('brzPool');
+    const chargeAlert = document.getElementById('chargeAlert');
+    const jumpscareScreen = document.getElementById('jumpscareScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const victoryScreen = document.getElementById('victoryScreen');
+    const hintToast = document.getElementById('hintToast');
+    const cameraToggleBtn = document.getElementById('cameraToggleBtn');
+    const torchHudBtn = document.getElementById('torchHudBtn');
+
+    let lastTime = 0;
+    let animId = null;
+    let toastTimer = null;
+
+    function showToast(text) {
+      hintToast.textContent = text;
+      hintToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => hintToast.classList.remove('show'), 2200);
+    }
+
+    function refreshMenuButtons() {
+      document.querySelectorAll('.night-btn').forEach(btn => {
+        const n = Number(btn.dataset.night);
+        const locked = n > state.unlockedNight;
+        btn.classList.toggle('locked', locked);
+        btn.classList.toggle('active', !locked && n === state.night);
+        btn.textContent = locked ? `🔒 Ночь ${n}` : `Ночь ${n}`;
+      });
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.diff === state.difficulty);
+      });
+      document.getElementById('progressSummary').textContent =
+        `Магазин № 1488 • Открыто ночей: ${state.unlockedNight}/7 • Смена 00:00 — 12:30`;
+    }
+
+    function getShiftMins() {
+      return Math.min(TOTAL_SHIFT_MINS, (state.elapsedSec / DIFFICULTIES[state.difficulty].duration) * TOTAL_SHIFT_MINS);
+    }
+
+    function syncCameraOverlayTheme() {
+      const b = state.bloodMode;
+      document.getElementById('tabletFrame').classList.toggle('blood', b);
+      document.getElementById('camPillLeft').classList.toggle('blood', b);
+      document.getElementById('camPillRight').classList.toggle('blood', b);
+      document.getElementById('camMap').classList.toggle('blood', b);
+      document.getElementById('camRecLabel').textContent = b ? 'REC ● КРОВЬ / ТЁТЯ ЗИНА' : 'REC ● LIVE CCTV';
+      const info = CAMERAS[state.currentCam] || CAMERAS[1];
+      document.getElementById('camLabelTitle').textContent = info.title;
+      document.getElementById('camSubtitle').textContent = b ? 'ВСЕ УБИТЫ • ТЁТЯ ЗИНА ЖИВА' : info.sub;
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        const id = Number(btn.dataset.cam);
+        const charHere = !b && Object.keys(CHARACTERS).some(k => getCharLocation(k) === id);
+        btn.classList.toggle('active', id === state.currentCam);
+        btn.classList.toggle('has-char', charHere);
+        btn.classList.toggle('blood', b);
+      });
+    }
+
+    function toggleLeftDoor() { if (!state.running || state.powerOut || state.pausedForBrz) return; state.leftDoorClosed = !state.leftDoorClosed; Sound.playDoor(); }
+    function toggleRightDoor() { if (!state.running || state.powerOut || state.pausedForBrz) return; state.rightDoorClosed = !state.rightDoorClosed; Sound.playDoor(); }
+    function toggleLeftLight() { if (!state.running || state.powerOut || state.pausedForBrz) return; state.leftLightOn = !state.leftLightOn; if (state.leftLightOn) state.rightLightOn = false; Sound.playButton(); }
+    function toggleRightLight() { if (!state.running || state.powerOut || state.pausedForBrz) return; state.rightLightOn = !state.rightLightOn; if (state.rightLightOn) state.leftLightOn = false; Sound.playButton(); }
+
+    function toggleCameras() {
+      if (!state.running || state.powerOut || state.pausedForBrz) return;
+      state.camOpen = !state.camOpen;
+      cameraOverlay.classList.toggle('hidden', !state.camOpen);
+      cameraToggleBtn.textContent = state.camOpen ? 'ОПУСТИТЬ [SPACE]' : 'КАМЕРЫ [SPACE]';
+      if (state.camOpen) { state.staticBurst = 0.25; syncCameraOverlayTheme(); Sound.playStatic(); }
+      else Sound.playButton();
+    }
+
+    function fireTorch() {
+      if (!state.running || state.powerOut || state.pausedForBrz) return;
+      if (getShiftMins() < DAWN_START_MINS) { showToast('Фонарь доступен с 06:30'); return; }
+      if (state.bloodMode) { showToast('После 11:00 фонарь не действует на Тётю Зину!'); return; }
+      if (state.torchCd > 0) { showToast(`Фонарь КД: ${state.torchCd.toFixed(1)}с`); return; }
+      state.torchCd = 2.1;
+      state.torchFlash = 0.65;
+      state.power = Math.max(0, state.power - 1.5);
+      Sound.playTorch();
+      let repelled = 0;
+      Object.keys(CHARACTERS).forEach(id => {
+        const ch = CHARACTERS[id];
+        if (ch.posIndex > 0) { ch.posIndex = 0; state.attackTimers[id] = 0; repelled++; }
+      });
+      showToast(repelled > 0 ? `🔦 Фонарь отогнал: ${repelled}` : '🔦 Луч фонаря');
+    }
+
+    gameScreen.addEventListener('mousemove', (e) => {
+      const r = gameScreen.getBoundingClientRect();
+      if (r.width > 0) state.targetParallaxX = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!state.running || state.pausedForBrz) return;
+      if (e.code === 'KeyQ') toggleLeftDoor();
+      else if (e.code === 'KeyE') toggleRightDoor();
+      else if (e.code === 'KeyA') toggleLeftLight();
+      else if (e.code === 'KeyD') toggleRightLight();
+      else if (e.code === 'KeyL') fireTorch();
+      else if (e.code === 'Space' || e.code === 'KeyW') { e.preventDefault(); toggleCameras(); }
+    });
+
+    function updateHUD() {
+      const cfg = DIFFICULTIES[state.difficulty];
+      const mins = getShiftMins();
+      const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+      const mm = String(Math.floor(mins % 60)).padStart(2, '0');
+
+      document.getElementById('hudNight').textContent = `Ночь ${state.night} · ${cfg.label}`;
+      document.getElementById('hudPower').textContent = state.powerOut ? `0% (${state.blackoutTimer.toFixed(1)}с)` : `${Math.max(0, Math.ceil(state.power))}%`;
+      document.getElementById('hudClock').textContent = `${hh}:${mm}`;
+      document.getElementById('camTimestamp').textContent = `24.12.2026 ${hh}:${mm}`;
+
+      const hp = document.getElementById('hudPowerCard');
+      const hc = document.getElementById('hudClockCard');
+      if (state.bloodMode) {
+        hp.classList.add('blood-mode'); hc.classList.add('blood-mode');
+        document.getElementById('hudPhase').textContent = '11:00+ КРОВЬ';
+      } else {
+        hp.classList.remove('blood-mode'); hc.classList.remove('blood-mode');
+        document.getElementById('hudPhase').textContent = mins >= DAWN_START_MINS ? 'Рассвет' : 'Ночь';
+      }
+
+      let usage = 1 + (state.leftDoorClosed ? 1 : 0) + (state.rightDoorClosed ? 1 : 0) + (state.camOpen ? 1 : 0);
+      if (mins < DAWN_START_MINS && (state.leftLightOn || state.rightLightOn)) usage++;
+      const bars = document.getElementById('usageBars').children;
+      for (let i = 0; i < bars.length; i++) {
+        bars[i].className = i < Math.min(4, usage) ? (i >= 3 ? 'usage-bar red' : i === 2 ? 'usage-bar yellow' : 'usage-bar green') : 'usage-bar';
+      }
+
+      torchHudBtn.disabled = state.powerOut || mins < DAWN_START_MINS || state.bloodMode;
+    }
+
+    function triggerJumpscare(killerId, customTagline) {
+      state.running = false;
+      state.camOpen = false;
+      cameraOverlay.classList.add('hidden');
+      Sound.stopAmbient();
+      Sound.playJumpscare();
+
+      jumpscareScreen.classList.remove('hidden');
+      const cap = document.getElementById('jumpscareCaption');
+      cap.textContent = killerId === 'zina' ? 'ТЁТЯ ЗИНА: НИКОГО НЕ ОСТАЛОСЬ!' : 'ГАЛЯ, У НАС ОТМЕНА!';
+      cap.classList.toggle('hidden', killerId !== 'galya' && killerId !== 'zina');
+
+      const w = jumpscareCanvas.width, h = jumpscareCanvas.height;
+      jCtx.clearRect(0, 0, w, h);
+      drawCharacter(jCtx, killerId, w / 2, h * 0.56, Math.min(w, h) / 160, true);
+
+      setTimeout(() => {
+        jumpscareScreen.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+        gameOverScreen.classList.remove('hidden');
+        document.getElementById('killerText').textContent =
+          customTagline || (CHARACTERS[killerId] ? CHARACTERS[killerId].tagline : 'Вас настигла смена.');
+      }, 1500);
+    }
+
+    function triggerVictory() {
+      state.running = false;
+      Sound.stopAmbient();
+      Sound.playVictoryChime();
+      const next = Math.min(7, state.night + 1);
+      if (next > state.unlockedNight) {
+        state.unlockedNight = next;
+        saveUnlockedNight(next);
+      }
+      document.getElementById('victoryDesc').textContent =
+        state.night < 7
+          ? `Ночь ${state.night} сдана в 12:30! Открыта Ночь ${next}.`
+          : 'Все 7 смен пройдены! Вы пережили Тётю Зину.';
+      document.getElementById('nextNightBtn').disabled = state.night >= 7;
+      gameScreen.classList.add('hidden');
+      victoryScreen.classList.remove('hidden');
+    }
+
+    function updateAI(dt) {
+      const cfg = DIFFICULTIES[state.difficulty];
+      const mult = cfg.ai * (NIGHT_MULT[state.night] || 1);
+
+      if (!state.bloodMode) {
+        Object.keys(CHARACTERS).forEach(id => {
+          const c = CHARACTERS[id];
+          const loc = getCharLocation(id);
+          if (loc === 'LEFT_DOOR' || loc === 'RIGHT_DOOR') {
+            const blocked = (loc === 'LEFT_DOOR' && state.leftDoorClosed) || (loc === 'RIGHT_DOOR' && state.rightDoorClosed);
+            state.attackTimers[id] = (state.attackTimers[id] || 0) + dt * (blocked ? -1.1 : mult);
+            if (blocked && state.attackTimers[id] < -3.0) {
+              c.posIndex = 0; state.attackTimers[id] = 0;
+              Sound.playStep(loc === 'LEFT_DOOR' ? -0.7 : 0.7);
+            } else if (!blocked && state.attackTimers[id] > 7.8) {
+              triggerJumpscare(id);
+            }
+          } else {
+            state.moveCooldown[id] = (state.moveCooldown[id] || 7) - dt * mult;
+            if (state.moveCooldown[id] <= 0) {
+              state.moveCooldown[id] = (6.5 + Math.random() * 6.0) / Math.max(0.6, cfg.ai);
+              if (Math.random() < 0.7) {
+                c.posIndex = Math.min(c.route.length - 1, c.posIndex + 1);
+                Sound.playStep((Math.random() - 0.5) * 1.4);
+              }
+            }
+          }
+        });
+      } else {
+        state.zinaAttackTimer += dt * mult * 1.65;
+        if (state.zinaAttackTimer >= state.zinaAttackLimit) {
+          const blocked = (state.zinaSide === 'LEFT_DOOR' && state.leftDoorClosed) || (state.zinaSide === 'RIGHT_DOOR' && state.rightDoorClosed);
+          if (blocked) {
+            state.zinaAttackTimer = 0;
+            state.zinaSide = Math.random() < 0.5 ? 'LEFT_DOOR' : 'RIGHT_DOOR';
+            state.power = Math.max(0, state.power - 7);
+            Sound.playShortCircuit();
+            showToast('🩸 Тётя Зина ударила в дверь (-7%)');
+          } else {
+            triggerJumpscare('zina', 'Тётя Зина прорвалась после 11:00!');
+          }
+        }
+      }
+    }
+
+    function gameLoop(ts) {
+      if (!state.running) return;
+      const dt = Math.min(0.1, (ts - lastTime) / 1000);
+      lastTime = ts;
+
+      if (state.pausedForBrz) {
+        drawOffice();
+        animId = requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      state.elapsedSec += dt;
+      const mins = getShiftMins();
+      if (mins >= TOTAL_SHIFT_MINS) { triggerVictory(); return; }
+
+      if (!state.bloodMode && mins >= BLOOD_START_MINS) {
+        state.bloodMode = true;
+        state.bloodFlash = 1.8;
+        state.zinaSide = Math.random() < 0.5 ? 'LEFT_DOOR' : 'RIGHT_DOOR';
+        state.zinaAttackTimer = 0;
+        Sound.playBloodFinale();
+        showToast('🩸 11:00! ВСЕ УБИТЫ. ТЁТЯ ЗИНА ЖИВА!');
+        if (state.camOpen) syncCameraOverlayTheme();
+      }
+
+      const targetDawn = (mins >= DAWN_START_MINS && !state.bloodMode) ? Math.min(1, (mins - DAWN_START_MINS) / 90) : 0;
+      state.dawnFactor += (targetDawn - state.dawnFactor) * Math.min(1, dt * 2.5);
+
+      state.parallaxX += (state.targetParallaxX - state.parallaxX) * Math.min(1, dt * 8);
+      state.leftDoorAnim += ((state.leftDoorClosed ? 1 : 0) - state.leftDoorAnim) * Math.min(1, dt * 12);
+      state.rightDoorAnim += ((state.rightDoorClosed ? 1 : 0) - state.rightDoorAnim) * Math.min(1, dt * 12);
+
+      if (state.staticBurst > 0) state.staticBurst = Math.max(0, state.staticBurst - dt);
+      if (state.brzGlowTimer > 0) state.brzGlowTimer = Math.max(0, state.brzGlowTimer - dt);
+      if (state.torchCd > 0) state.torchCd = Math.max(0, state.torchCd - dt);
+      if (state.torchFlash > 0) state.torchFlash = Math.max(0, state.torchFlash - dt);
+      if (state.bloodFlash > 0) state.bloodFlash = Math.max(0, state.bloodFlash - dt);
+
+      const cfg = DIFFICULTIES[state.difficulty];
+      if (!state.powerOut) {
+        let drain = 0.24;
+        if (state.leftDoorClosed) drain += 0.44;
+        if (state.rightDoorClosed) drain += 0.44;
+        if (mins < DAWN_START_MINS && (state.leftLightOn || state.rightLightOn)) drain += 0.22;
+        if (state.camOpen) drain += 0.30;
+        state.power = Math.max(0, state.power - drain * cfg.drain * dt);
+
+        state.warnThresholds.forEach(t => {
+          if (state.power <= t && state.power > 0 && !state.warnedSet.has(t)) {
+            state.warnedSet.add(t);
+            Sound.playChargeAlert();
+            showToast(`⚡ ЗАРЯДИСЬ! ОСТАЛОСЬ ${t}%`);
+            chargeAlert.classList.remove('hidden');
+          }
+        });
+        if (state.power > 20) chargeAlert.classList.add('hidden');
+
+        if (state.power <= 0) {
+          state.powerOut = true;
+          state.blackoutTimer = 7.5;
+          state.leftDoorClosed = state.rightDoorClosed = state.leftLightOn = state.rightLightOn = state.camOpen = false;
+          cameraOverlay.classList.add('hidden');
+          chargeAlert.classList.add('hidden');
+          cameraToggleBtn.textContent = 'НЕТ ЭНЕРГИИ';
+          Sound.playDoor();
+          showToast('БЛЭКАУТ! 0% ЭНЕРГИИ');
+        }
+      } else {
+        state.blackoutTimer -= dt;
+        if (state.blackoutTimer <= 0) { triggerJumpscare('tomato', 'Энергия закончилась (0%).'); return; }
+      }
+
+      updateAI(dt);
+      updateHUD();
+      drawOffice();
+      if (state.camOpen) { syncCameraOverlayTheme(); drawCameraScene(); }
+      animId = requestAnimationFrame(gameLoop);
+    }
+
+    function hit(rect, x, y) {
+      return rect && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+    }
+
+    officeCanvas.addEventListener('click', (e) => {
+      if (!state.running || state.camOpen || state.pausedForBrz) return;
+      const r = officeCanvas.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      if (hit(wallButtons.leftCharger, x, y) || hit(wallButtons.rightCharger, x, y)) { openBrzMinigame(); return; }
+      if (hit(wallButtons.leftDoor, x, y)) toggleLeftDoor();
+      else if (hit(wallButtons.leftLight, x, y)) toggleLeftLight();
+      else if (hit(wallButtons.rightDoor, x, y)) toggleRightDoor();
+      else if (hit(wallButtons.rightLight, x, y)) toggleRightLight();
+    });
+
+    // БРЗ мини-игра
+    let selectedBrzBlock = null, draggedBrzBlock = null;
+    function resetBrzMinigame() {
+      selectedBrzBlock = null;
+      document.querySelectorAll('.brz-block').forEach(b => { b.classList.remove('selected'); brzPool.appendChild(b); });
+    }
+    function openBrzMinigame() {
+      if (!state.running || state.powerOut) return;
+      state.pausedForBrz = true; resetBrzMinigame();
+      brzOverlay.classList.remove('hidden'); Sound.playButton();
+    }
+    function closeBrzMinigame() {
+      state.pausedForBrz = false; brzOverlay.classList.add('hidden'); lastTime = performance.now();
+    }
+    document.querySelectorAll('.brz-block').forEach(block => {
+      block.addEventListener('dragstart', () => { draggedBrzBlock = block; });
+      block.addEventListener('dragend', () => { draggedBrzBlock = null; });
+      block.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.brz-block').forEach(b => b.classList.remove('selected'));
+        selectedBrzBlock = selectedBrzBlock === block ? null : block;
+        if (selectedBrzBlock) { selectedBrzBlock.classList.add('selected'); Sound.playButton(); }
+      });
+    });
+    document.querySelectorAll('.brz-slot').forEach(slot => {
+      const body = slot.querySelector('.brz-slot-body');
+      slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.classList.add('drag-over'); });
+      slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault(); slot.classList.remove('drag-over');
+        if (draggedBrzBlock) { if (body.firstElementChild) brzPool.appendChild(body.firstElementChild); body.appendChild(draggedBrzBlock); Sound.playButton(); }
+      });
+      slot.addEventListener('click', () => {
+        if (selectedBrzBlock) {
+          if (body.firstElementChild) brzPool.appendChild(body.firstElementChild);
+          body.appendChild(selectedBrzBlock);
+          selectedBrzBlock.classList.remove('selected'); selectedBrzBlock = null; Sound.playButton();
+        } else if (body.firstElementChild) { brzPool.appendChild(body.firstElementChild); Sound.playButton(); }
+      });
+    });
+    document.getElementById('brzCancelBtn').addEventListener('click', () => { Sound.playButton(); closeBrzMinigame(); });
+    document.getElementById('brzCheckBtn').addEventListener('click', () => {
+      const l = document.querySelector('.brz-slot[data-slot="left"] .brz-block');
+      const c = document.querySelector('.brz-slot[data-slot="center"] .brz-block');
+      const r = document.querySelector('.brz-slot[data-slot="right"] .brz-block');
+      if (l && c && r && l.dataset.color === 'green' && c.dataset.color === 'yellow' && r.dataset.color === 'red') {
+        state.power = Math.min(100, state.power + 35);
+        state.brzGlowTimer = 3.2;
+        state.warnThresholds.forEach(t => { if (state.power > t) state.warnedSet.delete(t); });
+        if (state.power > 20) chargeAlert.classList.add('hidden');
+        Sound.playChargeHum();
+        showToast('🔋 БРЗ +35%! ПОДСВЕТКА СБРОСИТСЯ');
+        closeBrzMinigame();
+      } else {
+        Sound.playShortCircuit();
+        brzModal.classList.remove('brz-short-flash'); void brzModal.offsetWidth; brzModal.classList.add('brz-short-flash');
+        showToast('ОШИБКА СХЕМЫ БРЗ!');
+      }
+    });
+
+    cameraToggleBtn.addEventListener('click', toggleCameras);
+    torchHudBtn.addEventListener('click', fireTorch);
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.currentCam = Number(btn.dataset.cam);
+        state.staticBurst = 0.2;
+        syncCameraOverlayTheme(); Sound.playStatic();
+      });
+    });
+
+    document.querySelectorAll('.night-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const n = Number(btn.dataset.night);
+        if (n > state.unlockedNight) {
+          btn.classList.remove('lock-shake'); void btn.offsetWidth; btn.classList.add('lock-shake');
+          Sound.playShortCircuit();
+          showToast(`🔒 Сначала пройдите Ночь ${n - 1}!`);
+          return;
+        }
+        state.night = n; refreshMenuButtons(); Sound.playButton();
+      });
+    });
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.difficulty = btn.dataset.diff; refreshMenuButtons(); Sound.playButton(); });
+    });
+
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      state.unlockedNight = 1;
+      state.night = 1;
+      saveUnlockedNight(1);
+      refreshMenuButtons();
+      Sound.playButton();
+      showToast('Прогресс сброшен: открыта Ночь 1');
+    });
+
+    function toggleSound() {
+      Sound.setEnabled(!Sound.enabled);
+      const label = Sound.enabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+      document.getElementById('soundToggleStart').textContent = label;
+      document.getElementById('soundToggleHud').textContent = label;
+    }
+    document.getElementById('soundToggleStart').addEventListener('click', toggleSound);
+    document.getElementById('soundToggleHud').addEventListener('click', toggleSound);
+
+    function startNight(n) {
+      if (n > state.unlockedNight) {
+        showToast(`🔒 Ночь ${n} закрыта!`);
+        return;
+      }
+      CHARACTERS = createCharacters();
+      state.night = n; state.running = true; state.pausedForBrz = false;
+      state.elapsedSec = 0; state.power = 100; state.warnedSet.clear();
+      state.brzGlowTimer = 0; state.leftDoorClosed = state.rightDoorClosed = false;
+      state.leftDoorAnim = state.rightDoorAnim = 0; state.leftLightOn = state.rightLightOn = false;
+      state.camOpen = false; state.powerOut = false; state.blackoutTimer = 7.5;
+      state.dawnFactor = 0; state.torchCd = 0; state.torchFlash = 0;
+      state.bloodMode = false; state.bloodFlash = 0;
+      state.zinaSide = 'LEFT_DOOR'; state.zinaAttackTimer = 0;
+      state.currentCam = 1; state.attackTimers = {}; state.moveCooldown = {};
+      Object.keys(CHARACTERS).forEach(k => { state.attackTimers[k] = 0; state.moveCooldown[k] = 5.5 + Math.random() * 5.0; });
+
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      victoryScreen.classList.add('hidden');
+      cameraOverlay.classList.add('hidden');
+      brzOverlay.classList.add('hidden');
+      chargeAlert.classList.add('hidden');
+      jumpscareScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      cameraToggleBtn.textContent = 'КАМЕРЫ [SPACE]';
+
+      resizeCanvases(); syncCameraOverlayTheme(); Sound.startAmbient();
+      lastTime = performance.now();
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(gameLoop);
+    }
+
+    function goToMenu() {
+      state.running = false; state.pausedForBrz = false; Sound.stopAmbient();
+      gameScreen.classList.add('hidden'); gameOverScreen.classList.add('hidden');
+      victoryScreen.classList.add('hidden'); brzOverlay.classList.add('hidden');
+      cameraOverlay.classList.add('hidden'); startScreen.classList.remove('hidden');
+      refreshMenuButtons();
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => startNight(state.night));
+    document.getElementById('retryBtn').addEventListener('click', () => startNight(state.night));
+    document.getElementById('nextNightBtn').addEventListener('click', () => startNight(Math.min(7, state.night + 1)));
+    document.getElementById('restartHudBtn').addEventListener('click', () => startNight(state.night));
+    document.getElementById('menuHudBtn').addEventListener('click', goToMenu);
+    document.getElementById('menuBtnOver').addEventListener('click', goToMenu);
+    document.getElementById('menuBtnWin').addEventListener('click', goToMenu);
+
+    window.addEventListener('resize', resizeCanvases);
+    window.addEventListener('load', () => {
+      Textures.build();
+      refreshMenuButtons();
+      resizeCanvases();
+    });
+  </script>
+</body>
+</html>
